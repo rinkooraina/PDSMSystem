@@ -20,7 +20,7 @@ import secrets as _secrets
 from email.message import EmailMessage
 from st_keyup import st_keyup
 
-st.set_page_config(page_title="PDS Management System", layout="wide")
+st.set_page_config(page_title="FPS Management System", layout="wide")
 # --- CUSTOM UI STYLING (BRIGHT MODERN THEME) ---
 
 st.markdown("""
@@ -683,12 +683,12 @@ def _send_email_otp(to_email, otp_code, username):
         return False, "SMTP credentials (SMTP_USER/SMTP_PASS) or user Email is missing."
     try:
         msg = EmailMessage()
-        msg["Subject"] = "PDS Management System — Your Login OTP"
+        msg["Subject"] = "FPS Management System — Your Login OTP"
         msg["From"] = user
         msg["To"] = to_email
         msg.set_content(
             f"Hello {username},\n\n"
-            f"Your one-time verification code (OTP) for the PDS Management System is:\n\n"
+            f"Your one-time verification code (OTP) for the FPS Management System is:\n\n"
             f"    {otp_code}\n\n"
             f"This code will expire in 5 minutes. Do not share it with anyone.\n"
         )
@@ -915,7 +915,7 @@ def do_logout():
 
 
 if not st.session_state["logged_in"]:
-    st.markdown("<br><br><h1 style='text-align: center;'>PDS Management System</h1>", unsafe_allow_html=True)
+    st.markdown("<br><br><h1 style='text-align: center;'>FPS Management System</h1>", unsafe_allow_html=True)
     col1, col2, col3 = st.columns([1, 1.3, 1])
     with col2:
         if st.session_state.get("forgot_pwd_mode"):
@@ -1496,7 +1496,7 @@ def _build_processed_bundle(active_circle, is_hq_scope):
         dedup_rc_cols = ["Month", "FPS ID", "Category", "Family_Size"] if has_cat_vals else ["Month", "FPS ID", "Family_Size"]
         df_family_rc = df_family_rc.drop_duplicates(subset=dedup_rc_cols, keep="last").reset_index(drop=True)
     df_special = load_sheet("Special_Scheme_Mapping", ["FPS ID", "Scheme"], raw_dict=raw_all)
-    df_indent = load_sheet("Monthly_Indent", ["Month", "Food_Store", "Code", "Scheme", "Commodity", "Category", "Indent_Limit", "Whether Indent & Receipt Same"], raw_dict=raw_all)
+    df_indent = load_sheet("Monthly_Indent", ["Month", "Food_Store", "Code", "Scheme", "Commodity", "Category", "Indent_Limit"], raw_dict=raw_all)
     df_rates = load_sheet("Rate_Master", ["Month", "Scheme", "Commodity", "Category", "Rate_per_Qtl", "Voucher_Print_Name"], raw_dict=raw_all)
     df_deposits = load_sheet("Bank_Deposits", ["Month", "TFSO", "FPS ID", "Account_Type", "DC_No", "Date_of_Deposit", "Deposited_Amount"], raw_dict=raw_all)
     df_bank = load_sheet("Bank_Accounts", ["Account_Type", "Bank_Name", "Account_Number"], raw_dict=raw_all)
@@ -1509,7 +1509,7 @@ def _build_processed_bundle(active_circle, is_hq_scope):
     df_standalone = load_sheet("Standalone_FPS_Indent", ["FPS ID", "Custom_Store_Name"], raw_dict=raw_all)
     df_endorsements = load_sheet("Endorsements", ["Document_Type", "Field_Name", "Text_Value"], raw_dict=raw_all)
     df_add_alloc = load_sheet("Additional_Allocations", ["Month", "Allocation_Name", "Food_Store", "Code", "Scheme", "Commodity", "Category", "Additional_Limit", "Whether Indent & Receipt Same"], raw_dict=raw_all)
-    df_store_map = load_sheet("Store_Mapping", ["TFSO", "Food_Store", "Code", "Source_FRice", "Source_Atta", "Source_Sugar", "Whether Indent & Receipt Same"], raw_dict=raw_all)
+    df_store_map = load_sheet("Store_Mapping", ["TFSO", "Food_Store", "Code", "Source_FRice", "Source_Atta", "Source_Sugar", "Whether FPS_RO & Receipt Same"], raw_dict=raw_all)
     df_store_list = load_sheet("List of Stores", ["Internal Stores", "External Stores"], raw_dict=raw_all)
     df_ro = load_sheet("FPS_Release_Orders", ["Month", "TFSO", "Food_Store", "FPS ID", "Scheme", "Commodity", "Category", "Opening_Balance", "Base_Permit", "Extra_Permit", "Supp_Permit", "Wheat_Bran", "Net Qty (After Bran)", "Gunny_Bags", "Manual_Distribution", "Status", "Dispatch_Status", "Dispatch_Date", "RO_Type", "Remarks", "Total_Chk"], raw_dict=raw_all)
     df_store_ob = load_sheet("Store_Opening_Balance", ["Food_Store", "Code", "Scheme", "Commodity", "Category", "Initial_Balance", "Previous Month's Excess/Deficit"], raw_dict=raw_all)
@@ -1585,13 +1585,18 @@ def _build_processed_bundle(active_circle, is_hq_scope):
     ]
     df_mills = load_sheet("Atta_Rice_Mills", MILL_COLS, raw_dict=raw_all)
     PAY_LOG_COLS = [
-        "Log_ID", "Period_From", "Period_To", "TFSO", "FPS ID", "FPS Name", "FPS Dealer",
+        "Pymt_ID", "Period_From", "Period_To", "TFSO", "FPS ID", "FPS Name", "FPS Dealer",
         "PAN", "Bank Account Number", "Bank Name", "Bank Branch",
         "Gross_Amount_Due", "TDS_Rate_Pct", "TDS_Amount", "Recovery_Amount",
-        "Withhold_Payment", "Withhold_Reason", "Net_Payable",
+        "Withhold_Payment", "Withhold_Reason", "Net_Amount_Paid",
         "Status", "Remarks", "Logged_By", "Logged_At"
     ]
     df_fps_pay_log = load_sheet("FPS_Payment_Log", PAY_LOG_COLS, raw_dict=raw_all)
+    if not df_fps_pay_log.empty:
+        if "Log_ID" in df_fps_pay_log.columns and df_fps_pay_log["Pymt_ID"].fillna("").astype(str).str.strip().eq("").all():
+            df_fps_pay_log["Pymt_ID"] = df_fps_pay_log["Log_ID"]
+        if "Net_Payable" in df_fps_pay_log.columns and df_fps_pay_log["Net_Amount_Paid"].fillna("").astype(str).str.strip().eq("").all():
+            df_fps_pay_log["Net_Amount_Paid"] = df_fps_pay_log["Net_Payable"]
     PERIOD_LOCK_COLS = [
         "Month", "Level", "Scope_Name", "Parent_Scope", "Module",
         "Status", "Is_Nil", "Submitted_By", "Submitted_At",
@@ -1608,7 +1613,7 @@ def _build_processed_bundle(active_circle, is_hq_scope):
         "DC_No", "Date_of_Deposit", "Bank_Name", "Account_Number", "Date_of_Receipt", "Received From", 
         "Vehicle No.", "Challan No.", "Remarks", "Assigned_Store", "From_Store", "To_Store", 
         "Dispatch_Date", "Receipt_Date", "Vehicle_No", "Challan_No", "Status", "Scheme" ,"Scheme_Type", "Gunny_Bag_Cost_Applicable", "Parent_Scheme", 
-        "Voucher_Print_Name", "Whether Indent & Receipt Same", "Setting_Name", "Setting_Value", 
+        "Voucher_Print_Name", "Whether Indent & Receipt Same", "Whether FPS_RO & Receipt Same", "Setting_Name", "Setting_Value", 
         "Portal_Commodity", "Base_Commodity", "Store_Mapping_Column", "Custom_Store_Name",
         "Document_Type", "Field_Name", "Text_Value", "Allocation_Name", "Source_FRice", "Source_Atta", 
         "Source_Sugar", "Internal Stores", "External Stores", "Deposit_Type", "Ref_No", "Treasury_Name",
@@ -1878,42 +1883,63 @@ def _build_processed_bundle(active_circle, is_hq_scope):
     if not df_indent.empty:
         df_indent['Indent_Limit'] = _clean_num(df_indent['Indent_Limit'], errors='coerce').fillna(0)
 
-    # AUTO-RECEIPTS FROM INDENT FOR STORES MARKED 'TRUE'
+    # AUTO-RECEIPTS FROM FPS RELEASE ORDERS FOR STORES MARKED 'TRUE' IN Store_Mapping
     auto_receipts = pd.DataFrame()
-    std_auto = pd.DataFrame()
-    add_auto = pd.DataFrame()
+    _ro_same_col = None
+    if not df_store_map.empty:
+        for _cand in ("Whether FPS_RO & Receipt Same", "Whether FPS_RO & Receipt Same (TRUE/FALSE)"):
+            if _cand in df_store_map.columns:
+                _ro_same_col = _cand
+                break
+        if _ro_same_col is None:
+            for _col_sm in df_store_map.columns:
+                _cu = str(_col_sm).strip().upper()
+                if "FPS_RO" in _cu and "RECEIPT" in _cu:
+                    _ro_same_col = _col_sm
+                    break
 
-    if not df_indent.empty and 'Whether Indent & Receipt Same' in df_indent.columns:
-        std_mask = df_indent['Whether Indent & Receipt Same'].astype(str).str.strip().str.upper() == 'TRUE'
-        if std_mask.any():
-            std_auto = df_indent[std_mask].copy()
-            std_auto['Receipt_Qty'] = _clean_num(std_auto['Indent_Limit'], errors='coerce').fillna(0)
-            std_auto['Remarks'] = "Auto-generated from Standard Indent"
-
-    if not df_add_alloc.empty and 'Whether Indent & Receipt Same' in df_add_alloc.columns:
-        add_mask = df_add_alloc['Whether Indent & Receipt Same'].astype(str).str.strip().str.upper() == 'TRUE'
-        if add_mask.any():
-            add_auto = df_add_alloc[add_mask].copy()
-            add_auto['Receipt_Qty'] = _clean_num(add_auto['Additional_Limit'], errors='coerce').fillna(0)
-            add_auto['Remarks'] = "Auto-generated from " + add_auto['Allocation_Name'].fillna("Additional Indent")
-
-    combo_auto = pd.concat([std_auto, add_auto], ignore_index=True)
-    if not combo_auto.empty:
-        combo_auto = combo_auto[combo_auto['Receipt_Qty'] > 0]
-        if not combo_auto.empty:
-            combo_auto['Date_of_Receipt'] = "Auto-Synced (Indent)"
-            combo_auto['Received From'] = "FCI / State Depot"
-            combo_auto['Vehicle No.'] = "N/A"
-            combo_auto['Challan No.'] = "N/A"
-            combo_auto['Gunny_Bags_Received'] = np.ceil(combo_auto['Receipt_Qty'] * 2).astype(int)
-            store_to_tfso = {}
-            for col in ['Depot Mapping for Atta', 'Depot Mapping for FRice', 'Depot Mapping for Sugar']:
-                if col in df_fps.columns:
-                    mapping = df_fps.dropna(subset=[col, 'TFSO']).set_index(col)['TFSO'].to_dict()
-                    store_to_tfso.update(mapping)
-
-            combo_auto['TFSO'] = combo_auto['Food_Store'].map(store_to_tfso).fillna("Unknown/Mapped")
-            auto_receipts = combo_auto[["Month", "TFSO", "Food_Store", "Scheme", "Commodity", "Category", "Receipt_Qty", "Gunny_Bags_Received", "Date_of_Receipt", "Received From", "Vehicle No.", "Challan No.", "Remarks"]]
+    if _ro_same_col is not None and not df_ro.empty:
+        _sm_true = df_store_map[
+            df_store_map[_ro_same_col].fillna("").astype(str).str.strip().str.upper() == "TRUE"
+        ].copy()
+        if not _sm_true.empty and "Food_Store" in _sm_true.columns:
+            _auto_store_keys = set(_norm_store_token(_sm_true["Food_Store"]).dropna().unique().tolist()) - {""}
+            _ro_lk_auto = df_ro[
+                df_ro["Status"].fillna("").astype(str).str.strip().str.upper() == "LOCKED"
+            ].copy()
+            if not _ro_lk_auto.empty and _auto_store_keys:
+                _ro_lk_auto["_sk_norm"] = _norm_store_token(_ro_lk_auto["Food_Store"])
+                _ro_lk_auto = _ro_lk_auto[_ro_lk_auto["_sk_norm"].isin(_auto_store_keys)].copy()
+                if not _ro_lk_auto.empty:
+                    for _rc in ("Base_Permit", "Extra_Permit", "Supp_Permit"):
+                        _ro_lk_auto[_rc] = _clean_num(_ro_lk_auto.get(_rc, 0.0), errors="coerce").fillna(0.0)
+                    _gross_ar = _ro_lk_auto["Base_Permit"] + _ro_lk_auto["Extra_Permit"] + _ro_lk_auto["Supp_Permit"]
+                    _is_atta_ar = _ro_lk_auto["Commodity"].fillna("").astype(str).str.strip().str.upper() == "ATTA"
+                    _calc_net_ar = np.where(_is_atta_ar, np.round(_gross_ar * ATTA_EXTRACTION_RATE, 5), _gross_ar)
+                    if "Net Qty (After Bran)" in _ro_lk_auto.columns:
+                        _saved_net_ar = _clean_num(_ro_lk_auto["Net Qty (After Bran)"], errors="coerce").fillna(0.0)
+                        _ro_lk_auto["Receipt_Qty"] = np.where(_saved_net_ar > 0, _saved_net_ar, _calc_net_ar)
+                    else:
+                        _ro_lk_auto["Receipt_Qty"] = _calc_net_ar
+                    _ro_lk_auto = _ro_lk_auto[_ro_lk_auto["Receipt_Qty"] > 0].copy()
+                    if not _ro_lk_auto.empty:
+                        _ar_grp = _ro_lk_auto.groupby(
+                            ["Month", "TFSO", "Food_Store", "Scheme", "Commodity", "Category"],
+                            as_index=False
+                        )["Receipt_Qty"].sum()
+                        _ar_grp["Gunny_Bags_Received"] = np.ceil(_ar_grp["Receipt_Qty"] * 2).astype(int)
+                        _ar_grp["Date_of_Receipt"] = "Auto-Synced (FPS RO)"
+                        _ar_grp["Received From"] = "FCI / State Depot"
+                        _ar_grp["Vehicle No."] = "N/A"
+                        _ar_grp["Challan No."] = "N/A"
+                        _ar_grp["Remarks"] = "Auto-generated from FPS Release Orders (Store_Mapping = TRUE)"
+                        store_to_tfso = {}
+                        for _col in ("Depot Mapping for Atta", "Depot Mapping for FRice", "Depot Mapping for Sugar"):
+                            if _col in df_fps.columns:
+                                _mp = df_fps.dropna(subset=[_col, "TFSO"]).set_index(_col)["TFSO"].to_dict()
+                                store_to_tfso.update(_mp)
+                        _ar_grp["TFSO"] = _ar_grp["TFSO"].replace("", np.nan).fillna(_ar_grp["Food_Store"].map(store_to_tfso)).fillna("Unknown/Mapped")
+                        auto_receipts = _ar_grp[["Month", "TFSO", "Food_Store", "Scheme", "Commodity", "Category", "Receipt_Qty", "Gunny_Bags_Received", "Date_of_Receipt", "Received From", "Vehicle No.", "Challan No.", "Remarks"]]
 
 
 
@@ -2566,15 +2592,15 @@ def _build_numbered_nav_tree(role):
             ("5.1 📑 Demographic & FPS Analytics", "tab_reports", "Reports"),
             ("5.2 💰 Monthly FPS Savings", "tab_epos", "FPS_Savings"),
             ("5.3 📉 Monthly Savings", "tab_savings", "Monthly_Savings"),
-            ("5.4 📜 FPS Statement", "tab_fps_stmt", "FPS_Statement"),
-            ("5.5 🗺️ FPS Coverage & Proposal", "tab_proposal", "FPS_Proposal"),
-            ("5.6 🚛 Transportation Bills", "tab_transport_bills", "Transport_Bills"),
+            ("5.4 🗺️ FPS Coverage & Proposal", "tab_proposal", "FPS_Proposal"),
+            ("5.5 🚛 Transportation Bills", "tab_transport_bills", "Transport_Bills"),
         ],
         "6. 🏪 FPS Management": [
             ("6.1 📜 New FPS License & Attachments", "tab_new_license", "New_License"),
             ("6.2 🪪 FPS License & Renewals", "tab_renewals", "Renewals"),
             ("6.3 💳 FPS Payment Master", "tab_fps_payment", "FPS_Payment"),
             ("6.4 👤 FPS Dealer Profile", "tab_dealer_profile", "Dealer_Profile"),
+            ("6.5 📜 FPS Statement", "tab_fps_stmt", "FPS_Statement"),
         ],
         "7. ⏱️ PSGA": [
             ("7.1 ⏱️ PSGA Service Tracking", "tab_psga", "PSGA"),
@@ -11117,9 +11143,9 @@ if tab_master is not None:
                     "Standalone_FPS_Indent": ["FPS ID", "Custom_Store_Name"],
                     "Endorsements": ["Document_Type", "Field_Name", "Text_Value"],
                     "Additional_Allocations": ["Month", "Allocation_Name", "Food_Store", "Code", "Scheme", "Commodity", "Category", "Additional_Limit", "Whether Indent & Receipt Same"],
-                    "Store_Mapping": ["TFSO", "Food_Store", "Source_FRice", "Source_Atta", "Source_Sugar", "Whether Indent & Receipt Same"],
+                    "Store_Mapping": ["TFSO", "Food_Store", "Source_FRice", "Source_Atta", "Source_Sugar", "Whether FPS_RO & Receipt Same"],
                     "Store_Opening_Balance": ["Food_Store", "Code", "Scheme", "Commodity", "Category", "Initial_Balance", "Previous Month's Excess/Deficit"],
-                    "Monthly_Indent": ["Month", "Food_Store", "Code", "Scheme", "Commodity", "Category", "Indent_Limit", "Whether Indent & Receipt Same"],
+                    "Monthly_Indent": ["Month", "Food_Store", "Code", "Scheme", "Commodity", "Category", "Indent_Limit"],
                 }
                 
                 if master_choice in default_cols_dict:
@@ -11391,7 +11417,7 @@ if tab_admin is not None:
                     ("Reports", "5.1 Demographic Analytics"),
                     ("FPS_Savings", "5.2 Monthly FPS Savings"),
                     ("Monthly_Savings", "5.3 Monthly Savings"),
-                    ("FPS_Statement", "5.4 FPS Statement"),
+                    ("FPS_Statement", "6.5 FPS Statement"),
                     ("FPS_Proposal", "5.5 FPS Coverage & Proposal"),
                     ("Transport_Bills", "5.6 Transportation Bills"),
                     ("New_License", "6.1 New FPS License"),
@@ -12620,6 +12646,108 @@ if 'tab_fps_stmt' in locals() and tab_fps_stmt is not None:
                 if not fps_id_options or not avail_stmt_months:
                     st.warning("No authorized FPSs or active months found for your login scope.")
                 else:
+                    # Statement Type selector: Physical / Financial
+                    _fs_stmt_type = st.selectbox(
+                        "Statement Type:",
+                        options=["Physical", "Financial"],
+                        index=0,
+                        key="fs_stmt_type",
+                        help="Physical shows completed stock/entitlement/lifting/ePoS activity. Financial shows completed commission payments, TDS, recoveries, and Net Amount Paid from FPS_Payment_Log."
+                    )
+
+                    if _fs_stmt_type == "Financial":
+                        with st.form("fps_fin_statement_form"):
+                            _cf1, _cf2, _cf3 = st.columns([2.0, 1.0, 1.0])
+                            with _cf1:
+                                _fin_fps_id = st.selectbox(
+                                    "Select FPS (Type ID or Dealer Name to Search):",
+                                    options=fps_id_options,
+                                    format_func=lambda x: fps_label_map.get(x, x),
+                                    key="fs_fin_fps_id"
+                                )
+                            with _cf2:
+                                _fin_status = st.selectbox(
+                                    "Payment Status Filter:",
+                                    options=["All", "Approved for Payment", "Withheld"],
+                                    key="fs_fin_status"
+                                )
+                            with _cf3:
+                                st.write("")
+                                _fin_go = st.form_submit_button("🚀 Generate Financial Statement", type="primary", use_container_width=True)
+
+                        if df_fps_pay_log.empty:
+                            st.info("📭 No financial payment records found in `FPS_Payment_Log` yet. Save a batch in **6.3 💳 FPS Payment Master** first.")
+                        else:
+                            _flog = df_fps_pay_log.copy()
+                            _flog["_fid_c"] = _flog["FPS ID"].fillna("").astype(str).str.strip().str.replace(r"\.0$", "", regex=True)
+                            _flog = _flog[_flog["_fid_c"] == str(_fin_fps_id).strip().replace(".0", "")].copy()
+                            if _fin_status != "All":
+                                _flog = _flog[_flog["Status"].fillna("").astype(str).str.strip().str.upper() == _fin_status.upper()].copy()
+
+                            if _flog.empty:
+                                st.info(f"No financial payment records found for FPS **{_fin_fps_id}** under status **{_fin_status}**.")
+                            else:
+                                for _nc in ("Gross_Amount_Due", "TDS_Amount", "Recovery_Amount", "Net_Amount_Paid"):
+                                    if _nc in _flog.columns:
+                                        _flog[_nc] = _clean_num(_flog[_nc], errors="coerce").fillna(0.0)
+                                _fm1, _fm2, _fm3, _fm4 = st.columns(4)
+                                _fm1.metric("Gross Amount", f"₹ {_flog['Gross_Amount_Due'].sum():,.2f}")
+                                _fm2.metric("TDS Deducted", f"₹ {_flog['TDS_Amount'].sum():,.2f}")
+                                _fm3.metric("Recoveries", f"₹ {_flog['Recovery_Amount'].sum():,.2f}")
+                                _fm4.metric("Net Amount Paid", f"₹ {_flog['Net_Amount_Paid'].sum():,.2f}")
+
+                                _f_disp_cols = [c for c in [
+                                    "Pymt_ID", "Period_From", "Period_To", "TFSO", "FPS ID", "FPS Name", "FPS Dealer",
+                                    "PAN", "Bank Account Number", "Bank Name", "Bank Branch",
+                                    "Gross_Amount_Due", "TDS_Rate_Pct", "TDS_Amount", "Recovery_Amount",
+                                    "Withhold_Payment", "Withhold_Reason", "Net_Amount_Paid", "Status", "Remarks", "Logged_At"
+                                ] if c in _flog.columns]
+                                _f_view = _flog[_f_disp_cols].reset_index(drop=True)
+                                st.dataframe(_f_view, use_container_width=True, hide_index=True, height=400)
+
+                                st.download_button(
+                                    label=f"📥 Download Financial FPS Statement ({_fin_fps_id}) CSV",
+                                    data=_f_view.to_csv(index=False).encode("utf-8"),
+                                    file_name=f"FPS_Financial_Statement_{_fin_fps_id}.csv",
+                                    mime="text/csv",
+                                    key="dl_fps_fin_stmt_csv"
+                                )
+
+                                _f_end = _get_universal_endorsement("FPS STATEMENT")
+                                _f_sig = _get_official_signature_stamp()
+                                _f_hdr = "".join(f"<th style='border:1px solid #000;padding:4px;background:#f2f2f2;font-size:10px;'>{html.escape(c)}</th>" for c in _f_disp_cols)
+                                _f_rows = "".join(
+                                    "<tr>" + "".join(
+                                        f"<td style='border:1px solid #000;padding:4px;text-align:right;font-size:10px;'>₹ {float(r[c]):,.2f}</td>"
+                                        if c in ("Gross_Amount_Due", "TDS_Amount", "Recovery_Amount", "Net_Amount_Paid")
+                                        else f"<td style='border:1px solid #000;padding:4px;font-size:10px;'>{html.escape(str(r[c]))}</td>"
+                                        for c in _f_disp_cols
+                                    ) + "</tr>"
+                                    for _, r in _f_view.iterrows()
+                                )
+                                _f_html = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+                                    body{{font-family:Arial,sans-serif;color:#000;background:#fff;margin:14px;font-size:11px;}}
+                                    table{{width:100%;border-collapse:collapse;margin-top:8px;}}
+                                    @page{{size:landscape;margin:10mm;}}
+                                    @media print{{.no-print{{display:none!important;}}}}
+                                </style></head><body>
+                                <div class="no-print" style="text-align:center;margin-bottom:10px;">
+                                    <button onclick="window.print()" style="padding:8px 18px;background:#4F46E5;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:bold;">
+                                        🖨️ Print Official Financial FPS Statement
+                                    </button>
+                                </div>
+                                <h3 style="text-align:center;margin:0;">{html.escape(_f_end['Main_Title'])}</h3>
+                                <h4 style="text-align:center;margin:3px 0;">{html.escape(_f_end['Sub_Title'])}</h4>
+                                <h4 style="text-align:center;margin:3px 0;text-decoration:underline;">FPS Financial Statement — FPS {html.escape(str(_fin_fps_id))}</h4>
+                                <table><tr>{_f_hdr}</tr>{_f_rows}</table>
+                                <div style="display:flex;justify-content:space-between;margin-top:34px;font-size:11.5px;">
+                                    <div><strong>No.:</strong> {html.escape(_f_end['Order_No'])}<br><strong>Date:</strong> {html.escape(_f_end['Order_Date'])}</div>
+                                    <div style="text-align:center;">_______________________<br><strong>{_f_sig}</strong></div>
+                                </div></body></html>"""
+                                with st.expander("🖨️ Official Print — Financial FPS Statement", expanded=False):
+                                    components.html(_f_html, height=580, scrolling=True)
+                        st.stop()
+
                     # 2. Form Gate (Zero Reruns While Selecting Dropdowns)
                     with st.form("fps_statement_filter_form"):
                         col_fs1, col_fs2, col_fs3 = st.columns([1.8, 1, 1])
@@ -14709,7 +14837,7 @@ if 'tab_fps_payment' in locals() and tab_fps_payment is not None:
                     _tds_pct = np.where(_has_pan, _be_tds_pan, _be_tds_nopan)
                     _p_advice["TDS_Rate_Pct"] = _tds_pct
                     _p_advice["TDS_Amount"] = np.round(_p_advice["Amount_Due"] * (_tds_pct / 100.0), 2)
-                    _p_advice["Net_Payable"] = np.where(
+                    _p_advice["Net_Amount_Paid"] = np.where(
                         _p_advice["Withhold_Payment"],
                         0.0,
                         np.maximum(0.0, np.round(_p_advice["Amount_Due"] - _p_advice["Recovery"] - _p_advice["TDS_Amount"], 2)),
@@ -14718,13 +14846,66 @@ if 'tab_fps_payment' in locals() and tab_fps_payment is not None:
                     _gt_tds = float(_p_advice["TDS_Amount"].sum())
                     _gt_rec = float(_p_advice["Recovery"].sum())
                     _gt_wh = float(_p_advice.loc[_p_advice["Withhold_Payment"], "Amount_Due"].sum())
-                    _gt_net = float(_p_advice["Net_Payable"].sum())
+                    _gt_net = float(_p_advice["Net_Amount_Paid"].sum())
 
                     m1, m2, m3, m4 = st.columns(4)
                     m1.metric("Gross Liability", f"₹ {_gt_gross:,.2f}")
                     m2.metric("TDS Deducted", f"₹ {_gt_tds:,.2f}")
                     m3.metric("Recoveries Effected", f"₹ {_gt_rec:,.2f}")
-                    m4.metric("Net Bank Advice Payable", f"₹ {_gt_net:,.2f}", delta=f"Withheld: ₹ {_gt_wh:,.2f}", delta_color="inverse")
+                    m4.metric("Net Amount Paid", f"₹ {_gt_net:,.2f}", delta=f"Withheld: ₹ {_gt_wh:,.2f}", delta_color="inverse")
+
+                    _ded_export_cols = [c for c in [
+                        "FPS ID", "FPS Name", "FPS Dealer", "TFSO", "PAN",
+                        "Bank Account Number", "Bank Name", "Bank Branch",
+                        "Amount_Due", "TDS_Rate_Pct", "TDS_Amount", "Recovery",
+                        "Withhold_Payment", "Withhold_Reason", "Net_Amount_Paid", "Remarks"
+                    ] if c in _p_advice.columns]
+                    _ded_csv = _p_advice[_ded_export_cols].to_csv(index=False).encode("utf-8")
+                    _dc1, _dc2 = st.columns(2)
+                    with _dc1:
+                        st.download_button(
+                            label="📥 Download Deductions & Withhold Grid (CSV)",
+                            data=_ded_csv,
+                            file_name=f"FPS_Deductions_TDS_Withhold_{str(_pcfg['from']).replace(' ', '_')}_{str(_pcfg['to']).replace(' ', '_')}.csv",
+                            mime="text/csv",
+                            key="dl_deductions_grid_csv",
+                            use_container_width=True,
+                        )
+                    with _dc2:
+                        _ded_end = _get_universal_endorsement("FPS PAYMENT")
+                        _ded_sig = _get_official_signature_stamp()
+                        _ded_hdr = "".join(f"<th style='border:1px solid #000;padding:4px;background:#f2f2f2;font-size:10px;'>{html.escape(c)}</th>" for c in _ded_export_cols)
+                        _ded_rows = "".join(
+                            "<tr>" + "".join(
+                                f"<td style='border:1px solid #000;padding:4px;text-align:right;font-size:10px;'>₹ {float(r[c]):,.2f}</td>"
+                                if c in ("Amount_Due", "TDS_Amount", "Recovery", "Net_Amount_Paid")
+                                else f"<td style='border:1px solid #000;padding:4px;font-size:10px;'>{html.escape(str(r[c]))}</td>"
+                                for c in _ded_export_cols
+                            ) + "</tr>"
+                            for _, r in _p_advice.iterrows()
+                        )
+                        _ded_print_html = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+                            body{{font-family:Arial,sans-serif;color:#000;background:#fff;margin:14px;font-size:10.5px;}}
+                            table{{width:100%;border-collapse:collapse;margin-top:8px;}}
+                            @page{{size:landscape;margin:10mm;}}
+                            @media print{{.no-print{{display:none!important;}}}}
+                        </style></head><body>
+                        <div class="no-print" style="text-align:center;margin-bottom:8px;">
+                            <button onclick="window.print()" style="padding:8px 18px;background:#4F46E5;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:bold;">
+                                🖨️ Print Deductions (TDS), Recoveries & Withhold Statement
+                            </button>
+                        </div>
+                        <h3 style="text-align:center;margin:0;">{html.escape(_ded_end['Main_Title'])}</h3>
+                        <h4 style="text-align:center;margin:3px 0;">{html.escape(_ded_end['Sub_Title'])}</h4>
+                        <h4 style="text-align:center;margin:3px 0;text-decoration:underline;">Deductions (TDS from Backend), Recoveries &amp; Withhold Controls</h4>
+                        <p style="text-align:center;margin:4px 0;"><strong>Period:</strong> {html.escape(str(_pcfg['from']))} to {html.escape(str(_pcfg['to']))}</p>
+                        <table><tr>{_ded_hdr}</tr>{_ded_rows}</table>
+                        <div style="display:flex;justify-content:space-between;margin-top:34px;font-size:11.5px;">
+                            <div><strong>No.:</strong> {html.escape(_ded_end['Order_No'])}<br><strong>Date:</strong> {html.escape(_ded_end['Order_Date'])}</div>
+                            <div style="text-align:center;">_______________________<br><strong>{_ded_sig}</strong></div>
+                        </div></body></html>"""
+                        with st.expander("🖨️ Printable Deductions, Recoveries & Withhold Statement", expanded=False):
+                            components.html(_ded_print_html, height=580, scrolling=True)
 
                     if st.button("💾 Save / Log This Payment Batch (Withhold, TDS & Recoveries)", type="primary", key="btn_log_pm_batch"):
                         _batch_ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -14733,7 +14914,7 @@ if 'tab_fps_payment' in locals() and tab_fps_payment is not None:
                         for _i, _r in _p_advice.iterrows():
                             _st_lbl = "Withheld" if bool(_r["Withhold_Payment"]) else "Approved for Payment"
                             _new_logs.append({
-                                "Log_ID": f"PL-{_batch_tag}-{_i+1}",
+                                "Pymt_ID": f"PL-{_batch_tag}-{_i+1}",
                                 "Period_From": _pcfg["from"],
                                 "Period_To": _pcfg["to"],
                                 "TFSO": str(_r.get("TFSO", "")),
@@ -14750,7 +14931,7 @@ if 'tab_fps_payment' in locals() and tab_fps_payment is not None:
                                 "Recovery_Amount": float(_r.get("Recovery", 0.0)),
                                 "Withhold_Payment": "Yes" if bool(_r["Withhold_Payment"]) else "No",
                                 "Withhold_Reason": str(_r.get("Withhold_Reason", "")).strip(),
-                                "Net_Payable": float(_r.get("Net_Payable", 0.0)),
+                                "Net_Amount_Paid": float(_r.get("Net_Amount_Paid", 0.0)),
                                 "Status": _st_lbl,
                                 "Remarks": str(_r.get("Remarks", "")).strip(),
                                 "Logged_By": st.session_state.get("active_user", ""),
@@ -14776,7 +14957,7 @@ if 'tab_fps_payment' in locals() and tab_fps_payment is not None:
                         f"<td style='border:1px solid #000;padding:4px;text-align:right;'>₹ {r['Amount_Due']:,.2f}</td>"
                         f"<td style='border:1px solid #000;padding:4px;text-align:right;'>₹ {r['TDS_Amount']:,.2f}</td>"
                         f"<td style='border:1px solid #000;padding:4px;text-align:right;'>₹ {r['Recovery']:,.2f}</td>"
-                        f"<td style='border:1px solid #000;padding:4px;text-align:right;'>₹ {r['Net_Payable']:,.2f}</td></tr>"
+                        f"<td style='border:1px solid #000;padding:4px;text-align:right;'>₹ {r['Net_Amount_Paid']:,.2f}</td></tr>"
                         for i, (_, r) in enumerate(_p_advice[~_p_advice["Withhold_Payment"]].iterrows())
                     )
                     _advice_html = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>
@@ -14795,7 +14976,7 @@ if 'tab_fps_payment' in locals() and tab_fps_payment is not None:
                         <p><strong>Subject:</strong> Transfer of FPS Dealer Commission / Payment for the period <strong>{html.escape(_pcfg['from'])} to {html.escape(_pcfg['to'])}</strong>.</p>
                         <p>Sir/Madam,<br>You are requested to kindly debit Official Account No. <strong>{html.escape(_pcfg['debit_acct'])}</strong> ({html.escape(_pcfg['debit_bank'])}) for a net sum of <strong>₹ {_gt_net:,.2f}</strong> (<em>{html.escape(_amt_words)}</em>) and credit the respective beneficiary accounts as detailed below (withheld payments excluded):</p>
                         <table>
-                          <tr><th>S.No</th><th>FPS ID</th><th>FPS Dealer / Payee</th><th>Bank Account No.</th><th>Bank Name</th><th>Branch</th><th>Gross (₹)</th><th>TDS (₹)</th><th>Recovery (₹)</th><th>Net Payable (₹)</th></tr>
+                          <tr><th>S.No</th><th>FPS ID</th><th>FPS Dealer / Payee</th><th>Bank Account No.</th><th>Bank Name</th><th>Branch</th><th>Gross (₹)</th><th>TDS (₹)</th><th>Recovery (₹)</th><th>Net Amount Paid (₹)</th></tr>
                           {_adv_rows}
                           <tr style="font-weight:bold;background:#e6e6e6;"><td colspan="9" style="text-align:right;">GRAND TOTAL PAYABLE</td><td style="text-align:right;">₹ {_gt_net:,.2f}</td></tr>
                         </table>
@@ -14817,7 +14998,7 @@ if 'tab_fps_payment' in locals() and tab_fps_payment is not None:
                     st.info("No payment batches logged yet. Click **💾 Save / Log This Payment Batch** in the first tab to start building your Withheld, TDS, and Recovery registers.")
                 else:
                     _lg = df_fps_pay_log.copy()
-                    for _nc in ["Gross_Amount_Due", "TDS_Rate_Pct", "TDS_Amount", "Recovery_Amount", "Net_Payable"]:
+                    for _nc in ["Gross_Amount_Due", "TDS_Rate_Pct", "TDS_Amount", "Recovery_Amount", "Net_Amount_Paid"]:
                         _lg[_nc] = _clean_num(_lg.get(_nc, 0.0), errors="coerce").fillna(0.0)
                     _rep_type = st.radio(
                         "Select Report View:",
